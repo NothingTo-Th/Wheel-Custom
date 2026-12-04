@@ -99,6 +99,10 @@ input[type=text].title:hover,input[type=text].title:focus{border-color:var(--lin
 .tg .tab.x.warn{background:#c0392b;color:#fff;border-color:#c0392b}
 .sel{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 #nName{width:100%}
+.norate .wt,.norate .pc{display:none}
+.ratelist{width:100%;display:grid;gap:6px;max-height:220px;overflow:auto}
+.rrow{display:flex;align-items:center;gap:8px}
+.rn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:6px 8px;min-height:40px}
 @media(pointer:coarse){select{font-size:16px;min-height:44px}}
 main{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}
@@ -148,7 +152,8 @@ button,.pick,.tab{touch-action:manipulation;-webkit-tap-highlight-color:transpar
 <div class="add">
 <input type="text" id="newText" placeholder="พิมพ์หัวข้อ แล้วกด Enter" maxlength="60">
 <label class="pick" title="เลือกรูป"><span id="pickTxt">เพิ่มรูป</span><input type="file" accept="image/*" id="newImg"></label>
-<input type="number" id="newW" class="wt" min="0" step="any" value="1" title="เรทการออก" aria-label="เรทการออก">
+
+
 <button class="primary" id="addBtn">เพิ่มหัวข้อ</button>
 </div>
 <ul id="list"></ul>
@@ -195,6 +200,9 @@ button,.pick,.tab{touch-action:manipulation;-webkit-tap-highlight-color:transpar
 <fieldset><legend>เสียงและป๊อปอัพ</legend>
 <label class="chk"><input type="checkbox" id="snd"> เปิดเสียง</label>
 <label class="chk"><input type="checkbox" id="pop"> แสดงป๊อปอัพผลสุ่ม</label></fieldset>
+<fieldset><legend>เรทการออก (วงนี้)</legend>
+<div id="rateList" class="ratelist"></div>
+<button id="rateReset">ตั้งทุกหัวข้อเป็น 1</button></fieldset>
 <fieldset><legend>แชร์วงล้อให้คนอื่น</legend>
 <label class="chk"><input type="checkbox" id="exImg"> รวมรูปภาพ (รหัสจะยาวขึ้น)</label>
 <button id="exBtn">สร้างรหัสวงล้อนี้</button><button id="imBtn">นำเข้าจากรหัส</button>
@@ -386,7 +394,7 @@ $('newm').addEventListener('click',e=>{if(e.target===$('newm'))closeNew()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('newm').hidden)closeNew()});
 function applySet(){const s=S.set;document.querySelectorAll('input[name=shape]').forEach(r=>r.checked=r.value===curShape());document.querySelectorAll('input[name=speed]').forEach(r=>r.checked=r.value===s.speed);$('norep').checked=!!s.norep;$('rmWin').checked=!!s.rm;$('snd').checked=s.snd!==false;$('pop').checked=s.pop!==false;$('sndSpin').value=s.sndSpin||'tick';$('sndWin').value=s.sndWin||'fanfare';$('wname').value=W().name}
 function readSet(){const s=S.set,sh=document.querySelector('input[name=shape]:checked'),sp=document.querySelector('input[name=speed]:checked');if(sh)W().shape=sh.value;if(sp)s.speed=sp.value;s.norep=$('norep').checked;s.rm=$('rmWin').checked;s.snd=$('snd').checked;s.pop=$('pop').checked;s.sndSpin=$('sndSpin').value;s.sndWin=$('sndWin').value;save()}
-function openSet(){applySet();lastFocus=document.activeElement;$('setm').hidden=false;$('sClose').focus()}
+function openSet(){applySet();renderRates();lastFocus=document.activeElement;$('setm').hidden=false;$('sClose').focus()}
 function closeSet(){$('setm').hidden=true;if(lastFocus&&lastFocus.focus)lastFocus.focus()}
 $('sClose').onclick=closeSet;
 $('setm').addEventListener('click',e=>{if(e.target===$('setm'))closeSet()});
@@ -416,6 +424,22 @@ function prevSpin(){ac();prev=true;for(let i=0;i<6;i++)setTimeout(()=>sound(850-
 function prevWin(){ac();prev=true;fanfare();setTimeout(()=>{prev=false},300)}
 $('pv1').onclick=prevSpin;$('pv2').onclick=prevWin;
 $('setm').addEventListener('change',e=>{if(e.target.id==='sndSpin')prevSpin();if(e.target.id==='sndWin')prevWin()});
+function refreshPct(){['list','rateList'].forEach(id=>{const c=$(id);if(c)c.querySelectorAll('.pc').forEach((el,j)=>{el.textContent=pct(j)+'%'})})}
+function renderRates(){
+  const box=$('rateList');box.innerHTML='';
+  if(!items.length){box.textContent='ยังไม่มีหัวข้อ';return}
+  items.forEach((it,i)=>{
+    const r=document.createElement('div');r.className='rrow';
+    const d=document.createElement('span');d.className='dot';d.style.background=col(i);
+    const nm=document.createElement('span');nm.className='rn';nm.textContent=it.text;
+    const wt=document.createElement('input');wt.type='number';wt.min='0';wt.step='any';wt.className='wt';wt.value=wOf(it);wt.setAttribute('aria-label','เรทการออกของ '+it.text);
+    const pc=document.createElement('span');pc.className='pc';pc.textContent=pct(i)+'%';
+    wt.oninput=()=>{it.w=Math.max(0,parseFloat(wt.value)||0);save();refreshPct()};
+    r.append(d,nm,wt,pc);box.appendChild(r);
+  });
+}
+$('rateReset').onclick=()=>{items.forEach(it=>{it.w=1});save();renderRates();refreshPct()};
+
 let delIdx=-1,delT2=0;
 function delW(i,x){
   if(spinning||S.wheels.length<2)return;
@@ -502,10 +526,11 @@ function renderList(){
     th.className='th';th.title='เปลี่ยนรูป';th.onclick=()=>{rowTarget=i;$('rowFile').click()};
     const inp=document.createElement('input');inp.type='text';inp.value=it.text;inp.maxLength=60;inp.setAttribute('aria-label','ชื่อหัวข้อ');
     inp.onchange=()=>{it.text=inp.value.trim()||it.text;inp.value=it.text;save();build()};
-    const wt=document.createElement('input');wt.type='number';wt.min='0';wt.step='any';wt.className='wt';wt.value=wOf(it);wt.title='เรทการออก';wt.setAttribute('aria-label','เรทการออกของ '+it.text);
-    wt.onchange=()=>{it.w=Math.max(0,parseFloat(wt.value)||0);save();renderList()};
-    const pc=document.createElement('span');pc.className='pc';pc.textContent=pct(i)+'%';
-    li.append(sw,th,inp,wt,pc);
+    
+    
+    
+    const pc=document.createElement('span');pc.className='pc';pc.title='โอกาสออก (แก้เรทได้ในหน้าตั้งค่า)';pc.textContent=pct(i)+'%';
+    li.append(sw,th,inp,pc);
     if(it.img){const rm=document.createElement('button');rm.textContent='ลบรูป';rm.onclick=()=>{it.img='';save();renderList();build()};li.appendChild(rm)}
     const del=document.createElement('button');del.textContent='ลบ';del.setAttribute('aria-label','ลบหัวข้อ '+it.text);
     del.onclick=()=>{if(spinning)return;items.splice(i,1);save();renderList();build()};
@@ -514,7 +539,7 @@ function renderList(){
 }
 function add(){
   const v=$('newText').value.trim();if(!v||spinning)return;
-  items.push({text:v,img:pending,color:hslHex(hue(items.length),62,42),w:(x=>isNaN(x)?1:Math.max(0,x))(parseFloat($('newW').value))});pending='';
+  items.push({text:v,img:pending,color:hslHex(hue(items.length),62,42),w:1});pending='';
   $('newText').value='';$('newImg').value='';$('pickTxt').textContent='เพิ่มรูป';
   const old=document.querySelector('.pick img');if(old)old.remove();
   save();renderList();build();$('newText').focus();
