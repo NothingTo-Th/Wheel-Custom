@@ -123,6 +123,12 @@ input[type=text].title:hover,input[type=text].title:focus{border-color:var(--lin
 .hbtn:hover .hth{filter:brightness(1.1)}
 .board.fit .tile{aspect-ratio:auto;min-height:0}
 .vercorner{position:fixed;right:8px;bottom:calc(4px + env(safe-area-inset-bottom,0px));font-size:.62rem;line-height:1;color:var(--mute);opacity:.45;pointer-events:none;z-index:5;user-select:none}
+.dtools{display:none}
+@media(orientation:landscape) and (max-height:600px){
+  .tab.add,.tab.hist,.tab.shuf,.tab.gear,.tab.fs{display:none}
+  .dtools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+  .dtools button{display:inline-flex;align-items:center;gap:6px}
+}
 .board.fit .tile span{font-size:clamp(.6rem,calc(var(--th,60px)*.36),1rem)}
 .board.fit.short .tile span{padding:1px 3px}
 .board.fit.short .tile.noimg span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -213,6 +219,7 @@ button,.pick,.tab{touch-action:manipulation;-webkit-tap-highlight-color:transpar
 <div id="scrim" class="scrim"></div>
 <aside class="side" id="side" aria-label="จัดการหัวข้อ">
 <div class="sidehead"><b>จัดการหัวข้อ</b><button id="sideClose" class="primary">✕ ปิด</button></div>
+<div id="dtools" class="dtools"></div>
 
 <section class="panel">
 
@@ -581,13 +588,15 @@ mq.addEventListener('change',closeSide);
   document.addEventListener('touchmove',e=>{if(!edge)return;const t=e.touches[0];if(x0-t.clientX>60&&Math.abs(t.clientY-y0)<50){edge=false;openSide()}},{passive:true});
 })();
 let RA=1.5,FLEXK=false,FIT={on:false,W:0,H:0};
+function clearFit(){const b=$('board');b.classList.remove('fit','short');b.style.width='';b.style.height='';b.style.maxWidth=''}
 function availBox(){
   const sb=parseFloat(getComputedStyle(document.documentElement).paddingBottom)||0;
   const top=$('tabs').getBoundingClientRect().bottom+window.scrollY+10;
-  return{W:$('board').parentElement.clientWidth,H:Math.max(160,window.innerHeight-top-28-sb),top:top};
+  const vw=document.documentElement.clientWidth||window.innerWidth,vh=Math.min(window.innerHeight,document.documentElement.clientHeight||window.innerHeight);
+  return{W:Math.min($('board').parentElement.clientWidth,vw),H:Math.max(160,vh-top-28-sb),top:top,vh:vh};
 }
 function planFit(){
-  FIT.on=false;RA=1.5;FLEXK=false;
+  clearFit();FIT.on=false;RA=1.5;FLEXK=false;
   if(!mq.matches||curShape()==='circle'||items.length<2)return;
   const a=availBox();RA=a.W/a.H;FLEXK=true;
   const g=geom();
@@ -599,19 +608,20 @@ function fitWheel(){
   b.classList.remove('fit','short');b.style.width='';b.style.height='';b.style.maxWidth='';
   if(!mq.matches){b.style.removeProperty('--fit');return}
   const a=availBox();
-  b.style.setProperty('--fit',Math.max(160,window.innerHeight-a.top-24)+'px');
+  b.style.setProperty('--fit',Math.max(160,a.vh-a.top-24)+'px');
   if(curShape()==='circle'||items.length<2||!FIT.on)return;
   b.style.width=FIT.W+'px';b.style.height=FIT.H+'px';b.style.setProperty('--th',Math.round(FIT.th)+'px');b.classList.add('fit');b.classList.toggle('short',FIT.th<56);
 }
-function refit(){if(spinning)return fitWheel();if(mq.matches||FIT.on)build();else fitWheel()}
+function refit(){if(spinning)return fitWheel();if(mq.matches||FIT.on){clearFit();build()}else fitWheel()}
 {const ob=build;build=function(){planFit();ob();fitWheel()};const ort=renderTabs;renderTabs=function(){ort();fitWheel()}}
+addEventListener('orientationchange',()=>{if(!spinning)clearFit()});
 addEventListener('resize',()=>{const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;refit()});
 addEventListener('orientationchange',()=>setTimeout(refit,300));
 addEventListener('load',refit);
 document.addEventListener('fullscreenchange',()=>setTimeout(refit,200));
 mq.addEventListener('change',refit);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(refit);
-const APP_V=20;$('verTxt').textContent='v'+APP_V;$('verCorner').textContent='v'+APP_V;
+const APP_V=21;$('verTxt').textContent='v'+APP_V;$('verCorner').textContent='v'+APP_V;
 $('updBtn').onclick=async()=>{
   $('updMsg').textContent='กำลังอัปเดต...';
   try{
@@ -621,6 +631,15 @@ $('updBtn').onclick=async()=>{
   }catch(e){}
   location.reload();
 };
+(function(){
+  const d=$('dtools'),svg=p=>'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block">'+p+'</svg>';
+  const mk=(html,fn,close)=>{const b=document.createElement('button');b.innerHTML=html;b.onclick=()=>{if(close)closeSide();fn()};d.appendChild(b)};
+  mk('⚙ <span>ตั้งค่า</span>',()=>openSet(),false);
+  mk(svg('<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>')+'<span>ประวัติ</span>',()=>openHist(),false);
+  mk(svg('<path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22"/><path d="m18 2 4 4-4 4"/><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"/><path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8"/><path d="m18 14 4 4-4 4"/>')+'<span>สลับตำแหน่ง</span>',()=>shuffleItems(),true);
+  mk('+ <span>วงล้อใหม่</span>',()=>addW(),false);
+  if(document.fullscreenEnabled)mk(svg('<path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>')+'<span>เต็มจอ</span>',()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{})},true);
+})();
 let delIdx=-1,delT2=0;
 function delW(i,x){
   if(spinning||S.wheels.length<2)return;
