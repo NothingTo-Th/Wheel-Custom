@@ -124,10 +124,17 @@ input[type=text].title:hover,input[type=text].title:focus{border-color:var(--lin
 .board.fit .tile{aspect-ratio:auto;min-height:0}
 .vercorner{position:fixed;right:8px;bottom:calc(4px + env(safe-area-inset-bottom,0px));font-size:.62rem;line-height:1;color:var(--mute);opacity:.45;pointer-events:none;z-index:5;user-select:none}
 .dtools{display:none}
+.slim{display:none}
 @media(orientation:landscape) and (max-height:600px){
   .tab.add,.tab.hist,.tab.shuf,.tab.gear,.tab.fs{display:none}
   .dtools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
   .dtools button{display:inline-flex;align-items:center;gap:6px}
+  .slim{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 4px}
+  .slim span{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .slim button{min-height:34px;padding:3px 14px}
+  .tab.mng{display:none}
+  .side .tabs{flex-wrap:wrap;overflow:visible;margin-bottom:10px}
+  .side input[type=text].title{font-size:1.2rem;height:40px;margin:0 0 8px;width:100%}
 }
 .board.fit .tile span{font-size:clamp(.6rem,calc(var(--th,60px)*.36),1rem)}
 .board.fit.short .tile span{padding:1px 3px}
@@ -211,6 +218,7 @@ button,.pick,.tab{touch-action:manipulation;-webkit-tap-highlight-color:transpar
 <body>
 <main>
 <input type="text" id="wname2" class="title" maxlength="24" placeholder="ตั้งชื่อวงล้อ" title="คลิกที่ชื่อเพื่อแก้" aria-label="ชื่อวงล้อ">
+<div id="slim" class="slim"><span id="slimName"></span><button id="slimBtn" class="primary">☰ เมนู</button></div>
 <div class="layout"><div class="left">
 <div id="tabs" class="tabs" role="tablist" aria-label="วงล้อ"></div>
 <div id="board" class="board" aria-live="polite"></div>
@@ -219,6 +227,7 @@ button,.pick,.tab{touch-action:manipulation;-webkit-tap-highlight-color:transpar
 <div id="scrim" class="scrim"></div>
 <aside class="side" id="side" aria-label="จัดการหัวข้อ">
 <div class="sidehead"><b>จัดการหัวข้อ</b><button id="sideClose" class="primary">✕ ปิด</button></div>
+<div id="dhost" class="dhost"></div>
 <div id="dtools" class="dtools"></div>
 
 <section class="panel">
@@ -467,6 +476,7 @@ function spinC(){
 function renderTabs(){
   const t=$('tabs');t.innerHTML='';
   ['wname','wname2'].forEach(id=>{const e=$(id);if(e&&document.activeElement!==e)e.value=W().name});
+  $('slimName').textContent=W().name;
   S.wheels.forEach((w,i)=>{const b=document.createElement('button');b.textContent=w.name;b.setAttribute('role','tab');b.setAttribute('aria-selected',String(i===S.cur));b.className='tab'+(i===S.cur?' act':'');b.onclick=()=>switchW(i);const gp=document.createElement('span');gp.className='tg'+(i===S.cur?' act':'');gp.appendChild(b);
     if(S.wheels.length>1){const x=document.createElement('button');x.className='tab x';x.textContent='×';x.title='ลบวงล้อ';x.setAttribute('aria-label','ลบวงล้อ '+w.name);x.onclick=()=>delW(i,x);gp.appendChild(x)}t.appendChild(gp);
   });
@@ -591,7 +601,7 @@ let RA=1.5,FLEXK=false,FIT={on:false,W:0,H:0};
 function clearFit(){const b=$('board');b.classList.remove('fit','short');b.style.width='';b.style.height='';b.style.maxWidth=''}
 function availBox(){
   const sb=parseFloat(getComputedStyle(document.documentElement).paddingBottom)||0;
-  const top=$('tabs').getBoundingClientRect().bottom+window.scrollY+10;
+  const lsm=ml.matches,ref=lsm?$('slim'):$('tabs'),top=ref.getBoundingClientRect().bottom+window.scrollY+(lsm?8:10);
   const vw=document.documentElement.clientWidth||window.innerWidth,vh=Math.min(window.innerHeight,document.documentElement.clientHeight||window.innerHeight);
   return{W:Math.min($('board').parentElement.clientWidth,vw),H:Math.max(160,vh-top-28-sb),top:top,vh:vh};
 }
@@ -621,7 +631,7 @@ addEventListener('load',refit);
 document.addEventListener('fullscreenchange',()=>setTimeout(refit,200));
 mq.addEventListener('change',refit);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(refit);
-const APP_V=21;$('verTxt').textContent='v'+APP_V;$('verCorner').textContent='v'+APP_V;
+const APP_V=22;$('verTxt').textContent='v'+APP_V;$('verCorner').textContent='v'+APP_V;
 $('updBtn').onclick=async()=>{
   $('updMsg').textContent='กำลังอัปเดต...';
   try{
@@ -640,6 +650,14 @@ $('updBtn').onclick=async()=>{
   mk('+ <span>วงล้อใหม่</span>',()=>addW(),false);
   if(document.fullscreenEnabled)mk(svg('<path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>')+'<span>เต็มจอ</span>',()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{})},true);
 })();
+const ml=window.matchMedia('(orientation:landscape) and (max-height:600px)');
+function placeTabs(){
+  const t=$('tabs'),ti=$('wname2'),host=$('dhost');
+  if(ml.matches){if(t.parentNode!==host){host.appendChild(ti);host.appendChild(t)}}
+  else if(t.parentNode===host){$('board').parentNode.insertBefore(t,$('board'));$('slim').parentNode.insertBefore(ti,$('slim'))}
+}
+ml.addEventListener('change',()=>{placeTabs();refit()});
+$('slimBtn').onclick=openSide;
 let delIdx=-1,delT2=0;
 function delW(i,x){
   if(spinning||S.wheels.length<2)return;
@@ -767,7 +785,7 @@ $('newImg').onchange=e=>readImg(e.target.files[0],d=>{
 $('rowFile').onchange=e=>{const i=rowTarget;readImg(e.target.files[0],d=>{if(items[i]){items[i].img=d;save();renderList();build()}});e.target.value=''};
 $('reset').onclick=()=>{if(spinning)return;items=DEFAULTS.map(t=>({text:t,img:''}));save();renderList();build()};
 $('clear').onclick=()=>{if(spinning)return;items=[];save();renderList();build()};
-renderTabs();applySet();renderList();build();renderHist();
+placeTabs();renderTabs();applySet();renderList();build();renderHist();
 </script>
 <script>
 if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
