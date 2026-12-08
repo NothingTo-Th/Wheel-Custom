@@ -108,6 +108,15 @@ input[type=text].title:hover,input[type=text].title:focus{border-color:var(--lin
 .ratelist{width:100%;display:grid;gap:6px;max-height:220px;overflow:auto}
 .rrow{display:flex;align-items:center;gap:8px}
 .unit{color:var(--mute);width:18px;flex:none}
+.bthumbs{display:flex;gap:6px;flex-wrap:wrap}
+.bthumbs:empty{display:none}
+.bthumbs img{width:44px;height:44px;object-fit:cover;border-radius:8px}
+.multibox{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:0 0 10px;padding:8px 10px;border:1px dashed var(--line);border-radius:10px}
+.isdice .multibox .chk{display:none}
+#mVid{width:min(86vw,480px);max-height:55vh;border-radius:12px;background:#000}
+#mVid[hidden]{display:none}
+.clipbtn{display:inline-flex;align-items:center;gap:4px}
+.clipbtn.has{border-color:var(--accent);color:var(--accent)}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;max-width:min(92vw,420px);text-align:center;z-index:80;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;font-size:.95rem}
 .toast.on{opacity:1;transform:translateX(-50%)}
 #mTxt.multi{white-space:pre-line;text-align:left;font-size:clamp(1.1rem,4.2vw,1.6rem);max-height:50vh;overflow:auto;width:100%}
@@ -284,13 +293,15 @@ button,.pick,.tab{touch-action:manipulation;-webkit-tap-highlight-color:transpar
 <section class="panel" id="topics">
 
 <h2>หัวข้อในวงล้อ (<span id="count">0</span>)</h2>
+<div id="multiBox" class="multibox"><label class="sel">สุ่มหลายครั้ง <input type="number" id="multiN" class="wt" min="1" max="20" step="1" style="width:68px" aria-label="จำนวนครั้งที่สุ่มต่อการกดหนึ่งครั้ง"> ครั้ง</label><label class="chk"><input type="checkbox" id="multiU"> ไม่ซ้ำ</label></div>
 
 <div class="add">
 <input type="text" id="newText" placeholder="พิมพ์หัวข้อ แล้วกด Enter" maxlength="60">
-<label class="pick" title="เลือกรูป"><span id="pickTxt">เพิ่มรูป</span><input type="file" accept="image/*" id="newImg"></label>
+<label class="pick" title="เลือกรูป"><span id="pickTxt">เพิ่มรูป</span><input type="file" accept="image/*" id="newImg" multiple></label>
 
 
 <button class="primary" id="addBtn">เพิ่มหัวข้อ</button>
+<button id="bulkBtn" title="เพิ่มหลายหัวข้อและหลายรูปพร้อมกัน">เพิ่มหลายอัน</button>
 </div>
 <ul id="list"></ul>
 <div class="row">
@@ -313,10 +324,22 @@ button,.pick,.tab{touch-action:manipulation;-webkit-tap-highlight-color:transpar
 <div id="zoom" class="modal" hidden role="dialog" aria-modal="true" aria-label="ดูรูปขยาย">
 <div class="card"><img id="zImg" alt=""><b id="zTxt"></b><button id="zClose" class="primary">ปิด</button></div>
 </div>
+<div id="bulkm" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="bTitle">
+<div class="card set">
+<h2 id="bTitle" style="margin:0">เพิ่มหลายหัวข้อพร้อมกัน</h2>
+<label for="bText" style="font-weight:700">พิมพ์ชื่อหัวข้อ บรรทัดละ 1 อัน</label>
+<textarea id="bText" rows="6" placeholder="ข้าวมันไก่&#10;ผัดกะเพรา&#10;ส้มตำ"></textarea>
+<label class="pick"><span id="bPickTxt">เลือกรูป/GIF หลายรูปพร้อมกัน</span><input type="file" accept="image/*" id="bImgs" multiple></label>
+<div id="bThumbs" class="bthumbs"></div>
+<div id="bInfo" class="hint"></div>
+<p class="hint" style="margin:0">รูปจะเรียงตามชื่อไฟล์ (1, 2, 10...) แล้วจับคู่กับชื่อหัวข้อตามลำดับบรรทัด ถ้ามีแต่รูปจะใช้ชื่อไฟล์เป็นชื่อหัวข้อ</p>
+<div class="row" style="margin:0;justify-content:flex-end"><button id="bCancel">ยกเลิก</button><button id="bOk" class="primary" disabled>เพิ่มทั้งหมด</button></div>
+</div>
+</div>
 <div id="newm" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="nTitle">
 <div class="card set">
 <h2 id="nTitle" style="margin:0">สร้างวงล้อใหม่</h2>
-<label for="nName"><b>ชื่อวงล้อ</b></label>
+<label for="nName" style="font-weight:700">ชื่อวงล้อ</label>
 <input type="text" id="nName" maxlength="24" placeholder="เช่น มื้อเที่ยง">
 <fieldset><legend>ประเภทวงล้อ</legend>
 <label class="chk"><input type="radio" name="nshape" value="rect" checked> สี่เหลี่ยม (ไฟวิ่งรอบกรอบ)</label>
@@ -335,9 +358,6 @@ button,.pick,.tab{touch-action:manipulation;-webkit-tap-highlight-color:transpar
 <fieldset id="cardFs"><legend>สีแผ่นป้าย (วงนี้)</legend>
 <div id="cardChips" class="chips"></div>
 <label class="sel">สีเอง <input type="color" id="cardColor" value="#1e3a5f"></label></fieldset>
-<fieldset id="multiFs"><legend>สุ่มหลายครั้ง</legend>
-<label class="sel">จำนวนครั้งต่อการกดสุ่มหนึ่งครั้ง <input type="number" id="multiN" class="wt" min="1" max="20" step="1" style="width:72px"></label>
-<label class="chk"><input type="checkbox" id="multiU"> ไม่ให้ซ้ำกันในชุดเดียวกัน</label></fieldset>
 <fieldset id="bgFs"><legend>พื้นหลัง</legend>
 <div id="bgChips" class="chips"></div>
 <label class="sel">สีเอง <input type="color" id="bgColor" value="#eef1f6"></label>
@@ -374,10 +394,11 @@ button,.pick,.tab{touch-action:manipulation;-webkit-tap-highlight-color:transpar
 </div>
 </div>
 <div id="modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mTxt">
-<div class="card"><span class="hint">ผลการสุ่มคือ</span><img id="mImg" alt="" hidden><b id="mTxt"></b><button id="mClose" class="primary">ตกลง</button></div>
+<div class="card"><span class="hint">ผลการสุ่มคือ</span><img id="mImg" alt="" hidden><video id="mVid" playsinline controls hidden></video><b id="mTxt"></b><button id="mClose" class="primary">ตกลง</button></div>
 </div>
 <canvas id="fx" aria-hidden="true"></canvas>
 <input type="file" accept="image/*" id="rowFile" hidden>
+<input type="file" accept="video/*" id="clipFile" hidden>
 </main>
 <script>
 const KEY='rectwheel-v1';
@@ -481,8 +502,9 @@ function openModal(it){
   $('mTxt').classList.remove('multi');const _lb=$('modal').querySelector('.card>.hint');if(_lb)_lb.textContent='ผลการสุ่มคือ';
   const im=$('mImg');if(it.img){im.src=it.img;im.hidden=false}else{im.hidden=true}
   $('mTxt').textContent=it.text;lastFocus=document.activeElement;$('modal').hidden=false;$('mClose').focus();
+  showClip(it);
 }
-function closeModal(){$('modal').hidden=true;if(lastFocus&&lastFocus.focus)lastFocus.focus()}
+function closeModal(){stopClip();$('modal').hidden=true;if(lastFocus&&lastFocus.focus)lastFocus.focus()}
 $('mClose').onclick=closeModal;
 $('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeModal()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('modal').hidden)closeModal()});
@@ -696,7 +718,7 @@ $('hClose').onclick=closeHist;
 $('histm').addEventListener('click',e=>{if(e.target===$('histm'))closeHist()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('histm').hidden&&$('zoom').hidden)closeHist()});
 const mq=window.matchMedia('(max-width:860px),(orientation:landscape) and (max-height:600px)');let sideFocus=null;
-const anyModal=()=>!($('modal').hidden&&$('setm').hidden&&$('newm').hidden&&$('histm').hidden&&$('zoom').hidden);
+const anyModal=()=>!($('bulkm').hidden&&$('modal').hidden&&$('setm').hidden&&$('newm').hidden&&$('histm').hidden&&$('zoom').hidden);
 function openSide(){if(!mq.matches)return;sideFocus=document.activeElement;const s=$('side');s.style.transform='';s.classList.add('open');$('scrim').classList.add('on');$('sideClose').focus()}
 function closeSide(){const s=$('side');if(!s.classList.contains('open'))return;s.style.transform='';s.style.transition='';s.classList.remove('open');$('scrim').classList.remove('on');if(sideFocus&&sideFocus.focus)sideFocus.focus()}
 $('sideClose').onclick=closeSide;$('scrim').onclick=closeSide;
@@ -738,7 +760,7 @@ function fitWheel(){
   b.style.width=FIT.W+'px';b.style.height=FIT.H+'px';b.style.setProperty('--th',Math.round(FIT.th)+'px');b.classList.add('fit');b.classList.toggle('short',FIT.th<56);
 }
 function refit(){if(spinning)return fitWheel();if(mq.matches||FIT.on){clearFit();build()}else fitWheel()}
-{const ob=build;build=function(){applyTx();document.body.classList.toggle('isdice',curShape()==='dice');document.body.classList.toggle('iscards',curShape()==='cards');planFit();ob();if(curShape()==='dice')renderDicePanel();fitWheel();updSpinLabel()};const ort=renderTabs;renderTabs=function(){ort();fitWheel()}}
+{const ob=build;build=function(){applyTx();placeMulti();document.body.classList.toggle('isdice',curShape()==='dice');document.body.classList.toggle('iscards',curShape()==='cards');planFit();ob();if(curShape()==='dice')renderDicePanel();fitWheel();updSpinLabel()};const ort=renderTabs;renderTabs=function(){ort();fitWheel()}}
 addEventListener('orientationchange',()=>{if(!spinning)clearFit()});
 addEventListener('resize',()=>{const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;refit()});
 addEventListener('orientationchange',()=>setTimeout(refit,300));
@@ -746,7 +768,7 @@ addEventListener('load',refit);
 document.addEventListener('fullscreenchange',()=>setTimeout(refit,200));
 mq.addEventListener('change',refit);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(refit);
-const APP_V=30;$('verTxt').textContent='v'+APP_V;$('verCorner').textContent='v'+APP_V;
+const APP_V=32;$('verTxt').textContent='v'+APP_V;$('verCorner').textContent='v'+APP_V;
 $('updBtn').onclick=async()=>{
   $('updMsg').textContent='กำลังอัปเดต...';
   try{
@@ -960,7 +982,7 @@ function endBatch(){
   else toast('\u0e1c\u0e25 '+res.length+' \u0e04\u0e23\u0e31\u0e49\u0e07: '+res.map(x=>x.text).join(', '),6000);
 }
 function openBatch(res){
-  batchShow=true;$('mImg').hidden=true;
+  stopClip();batchShow=true;$('mImg').hidden=true;
   $('mTxt').textContent=res.map((x,i)=>(i+1)+'. '+x.text).join('\n');$('mTxt').classList.add('multi');
   const lb=$('modal').querySelector('.card>.hint');if(lb)lb.textContent='\u0e1c\u0e25\u0e01\u0e32\u0e23\u0e2a\u0e38\u0e48\u0e21 '+res.length+' \u0e04\u0e23\u0e31\u0e49\u0e07';
   lastFocus=document.activeElement;$('modal').hidden=false;$('mClose').focus();batchShow=false;
@@ -1035,7 +1057,100 @@ function renderTxChips(){
   $('txChips').firstChild.remove();$('txColor').value=txColor();
 }
 $('txColor').oninput=()=>setTx($('txColor').value);
+let CLIP_MAX_S=90;const CLIP_MAX_B=60*1024*1024;
+let _cdb=null,clipTarget=-1,clipURL='';
+function clipDB(){return _cdb||(_cdb=new Promise((res,rej)=>{try{const r=indexedDB.open('wheelclips',1);r.onupgradeneeded=()=>r.result.createObjectStore('c');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}))}
+function clipTx(mode,fn){return clipDB().then(db=>new Promise((res,rej)=>{const t=db.transaction('c',mode),rq=fn(t.objectStore('c'));t.oncomplete=()=>res(rq&&rq.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)}))}
+const clipPut=(id,blob)=>clipTx('readwrite',st=>st.put(blob,id));
+const clipGet=id=>clipTx('readonly',st=>st.get(id));
+const clipDel=id=>clipTx('readwrite',st=>st.delete(id)).catch(()=>{});
+async function clipGC(){
+  try{const keys=await clipTx('readonly',st=>st.getAllKeys()),used=new Set();
+    S.wheels.forEach(w=>(w.items||[]).forEach(it=>{if(it.vid)used.add(it.vid)}));
+    for(const k of keys)if(!used.has(k))await clipDel(k);}catch(e){}
+}
+function clipDuration(f){
+  return new Promise(res=>{
+    const v=document.createElement('video'),u=URL.createObjectURL(f);v.preload='metadata';v.muted=true;
+    const done=d=>{v.onloadedmetadata=v.onerror=v.ontimeupdate=null;URL.revokeObjectURL(u);res(d)};
+    v.onerror=()=>done(-1);
+    v.onloadedmetadata=()=>{if(isFinite(v.duration))done(v.duration);else{v.ontimeupdate=()=>done(isFinite(v.duration)?v.duration:-1);v.currentTime=1e101}};
+    v.src=u;setTimeout(()=>done(-1),15000);
+  });
+}
+$('clipFile').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';const i=clipTarget;
+  if(!f||!items[i])return;
+  if(f.size>CLIP_MAX_B){toast('\u0e44\u0e1f\u0e25\u0e4c\u0e04\u0e25\u0e34\u0e1b\u0e43\u0e2b\u0e0d\u0e48\u0e40\u0e01\u0e34\u0e19 60MB \u0e25\u0e2d\u0e07\u0e22\u0e48\u0e2d\u0e44\u0e1f\u0e25\u0e4c\u0e43\u0e2b\u0e49\u0e40\u0e25\u0e47\u0e01\u0e25\u0e07',5000);return}
+  const dur=await clipDuration(f);
+  if(dur<0){toast('\u0e40\u0e1a\u0e23\u0e32\u0e27\u0e4c\u0e40\u0e0b\u0e2d\u0e23\u0e4c\u0e40\u0e25\u0e48\u0e19\u0e44\u0e1f\u0e25\u0e4c\u0e04\u0e25\u0e34\u0e1b\u0e19\u0e35\u0e49\u0e44\u0e21\u0e48\u0e44\u0e14\u0e49 \u0e25\u0e2d\u0e07\u0e44\u0e1f\u0e25\u0e4c MP4 (H.264) \u0e2b\u0e23\u0e37\u0e2d WebM',5000);return}
+  if(dur>CLIP_MAX_S+.5){toast('\u0e04\u0e25\u0e34\u0e1b\u0e22\u0e32\u0e27 '+Math.round(dur)+' \u0e27\u0e34\u0e19\u0e32\u0e17\u0e35 \u0e40\u0e01\u0e34\u0e19 1 \u0e19\u0e32\u0e17\u0e35 30 \u0e27\u0e34\u0e19\u0e32\u0e17\u0e35',5000);return}
+  const old=items[i].vid,id='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  try{await clipPut(id,f)}catch(err){toast('\u0e1a\u0e31\u0e19\u0e17\u0e36\u0e01\u0e04\u0e25\u0e34\u0e1b\u0e44\u0e21\u0e48\u0e44\u0e14\u0e49 (\u0e1e\u0e37\u0e49\u0e19\u0e17\u0e35\u0e48\u0e40\u0e01\u0e47\u0e1a\u0e40\u0e15\u0e47\u0e21\u0e2b\u0e23\u0e37\u0e2d\u0e40\u0e1a\u0e23\u0e32\u0e27\u0e4c\u0e40\u0e0b\u0e2d\u0e23\u0e4c\u0e44\u0e21\u0e48\u0e23\u0e2d\u0e07\u0e23\u0e31\u0e1a)',5000);return}
+  items[i].vid=id;items[i].vdur=Math.round(dur);if(old)clipDel(old);
+  save();renderList();toast('\u0e40\u0e1e\u0e34\u0e48\u0e21\u0e04\u0e25\u0e34\u0e1b\u0e41\u0e25\u0e49\u0e27 ('+Math.round(dur)+' \u0e27\u0e34\u0e19\u0e32\u0e17\u0e35) \u0e08\u0e30\u0e40\u0e25\u0e48\u0e19\u0e43\u0e19\u0e1b\u0e4a\u0e2d\u0e1b\u0e2d\u0e31\u0e1e\u0e40\u0e21\u0e37\u0e48\u0e2d\u0e2a\u0e38\u0e48\u0e21\u0e44\u0e14\u0e49\u0e2b\u0e31\u0e27\u0e02\u0e49\u0e2d\u0e19\u0e35\u0e49');
+};
+function stopClip(){
+  const v=$('mVid');if(!v)return;
+  v.pause();v.removeAttribute('src');v.load();v.hidden=true;
+  if(clipURL){URL.revokeObjectURL(clipURL);clipURL=''}
+}
+async function showClip(it){
+  stopClip();if(!it||!it.vid)return;
+  try{
+    const blob=await clipGet(it.vid);if(!blob||$('modal').hidden)return;
+    clipURL=URL.createObjectURL(blob);const v=$('mVid');v.muted=false;v.src=clipURL;v.hidden=false;
+    const pr=v.play();if(pr&&pr.catch)pr.catch(()=>{v.muted=true;v.play().catch(()=>{})});
+  }catch(e){}
+}
+const _mu=()=>{S.set.multi=Math.min(20,Math.max(1,parseInt($('multiN').value)||1));S.set.multiUnique=$('multiU').checked;save();updSpinLabel()};
+$('multiN').onchange=_mu;$('multiU').onchange=_mu;
+function placeMulti(){
+  const box=$('multiBox'),host=curShape()==='dice'?$('dicePanel'):$('topics');
+  if(host&&box.parentNode!==host)host.querySelector('h2').after(box);
+}
+const readImgP=f=>new Promise(res=>readImg(f,res));
+const fileTitle=f=>f.name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').trim().slice(0,60)||'\u0e2b\u0e31\u0e27\u0e02\u0e49\u0e2d';
+let bulkFiles=[],bulkURLs=[];
+function bulkLines(){return $('bText').value.split(/\r?\n/).map(x=>x.trim().slice(0,60)).filter(Boolean)}
+function bulkInfo(){
+  const L=bulkLines(),n2=Math.max(L.length,bulkFiles.length);
+  $('bThumbs').innerHTML='';bulkURLs.forEach(u=>URL.revokeObjectURL(u));bulkURLs=[];
+  bulkFiles.slice(0,12).forEach(f=>{const im=document.createElement('img');const u=URL.createObjectURL(f);bulkURLs.push(u);im.src=u;im.alt='';$('bThumbs').appendChild(im)});
+  $('bPickTxt').textContent=bulkFiles.length?('\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e41\u0e25\u0e49\u0e27 '+bulkFiles.length+' \u0e23\u0e39\u0e1b (\u0e01\u0e14\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e40\u0e1b\u0e25\u0e35\u0e48\u0e22\u0e19)'):'\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e23\u0e39\u0e1b/GIF \u0e2b\u0e25\u0e32\u0e22\u0e23\u0e39\u0e1b\u0e1e\u0e23\u0e49\u0e2d\u0e21\u0e01\u0e31\u0e19';
+  $('bInfo').textContent=n2?('\u0e0a\u0e37\u0e48\u0e2d '+L.length+' \u0e23\u0e32\u0e22\u0e01\u0e32\u0e23 + \u0e23\u0e39\u0e1b '+bulkFiles.length+' \u0e23\u0e39\u0e1b \u2192 \u0e08\u0e30\u0e40\u0e1e\u0e34\u0e48\u0e21 '+n2+' \u0e2b\u0e31\u0e27\u0e02\u0e49\u0e2d'+(bulkFiles.length>L.length&&L.length?' (\u0e23\u0e39\u0e1b\u0e17\u0e35\u0e48\u0e40\u0e01\u0e34\u0e19\u0e43\u0e0a\u0e49\u0e0a\u0e37\u0e48\u0e2d\u0e44\u0e1f\u0e25\u0e4c\u0e40\u0e1b\u0e47\u0e19\u0e0a\u0e37\u0e48\u0e2d\u0e2b\u0e31\u0e27\u0e02\u0e49\u0e2d)':'')):'\u0e22\u0e31\u0e07\u0e44\u0e21\u0e48\u0e44\u0e14\u0e49\u0e43\u0e2a\u0e48\u0e0a\u0e37\u0e48\u0e2d\u0e2b\u0e23\u0e37\u0e2d\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e23\u0e39\u0e1b';
+  $('bOk').disabled=!n2;
+}
+function setBulkFiles(list){bulkFiles=Array.from(list||[]).filter(f=>/^image\//.test(f.type)).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));bulkInfo()}
+function openBulk(files){
+  if(spinning)return;
+  lastFocus=document.activeElement;$('bText').value='';setBulkFiles(files||[]);
+  $('bulkm').hidden=false;$('bText').focus();
+}
+function closeBulk(){$('bulkm').hidden=true;bulkFiles=[];bulkInfo();if(lastFocus&&lastFocus.focus)lastFocus.focus()}
+$('bulkBtn').onclick=()=>openBulk();
+$('bImgs').onchange=e=>{setBulkFiles(e.target.files);e.target.value=''};
+$('bText').oninput=bulkInfo;$('bCancel').onclick=closeBulk;
+$('bulkm').addEventListener('click',e=>{if(e.target===$('bulkm'))closeBulk()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('bulkm').hidden)closeBulk()});
+$('bOk').onclick=async()=>{
+  if(spinning)return;
+  const L=bulkLines(),F=bulkFiles.slice(),total=Math.max(L.length,F.length);if(!total)return;
+  const room=100-items.length;if(room<=0){toast('\u0e21\u0e35\u0e2b\u0e31\u0e27\u0e02\u0e49\u0e2d\u0e04\u0e23\u0e1a 100 \u0e23\u0e32\u0e22\u0e01\u0e32\u0e23\u0e41\u0e25\u0e49\u0e27',4000);return}
+  const cnt=Math.min(total,room);
+  $('bOk').disabled=true;$('bOk').textContent='\u0e01\u0e33\u0e25\u0e31\u0e07\u0e40\u0e1e\u0e34\u0e48\u0e21...';
+  for(let k=0;k<cnt;k++){
+    const img=F[k]?await readImgP(F[k]):'';
+    const avg=items.length?items.reduce((x,y)=>x+wOf(y),0)/items.length:1;
+    items.push({text:L[k]||fileTitle(F[k]),img:img,color:hslHex(hue(items.length),62,42),w:avg});
+  }
+  $('bOk').textContent='\u0e40\u0e1e\u0e34\u0e48\u0e21\u0e17\u0e31\u0e49\u0e07\u0e2b\u0e21\u0e14';
+  save();renderList();build();closeBulk();
+  toast('\u0e40\u0e1e\u0e34\u0e48\u0e21 '+cnt+' \u0e2b\u0e31\u0e27\u0e02\u0e49\u0e2d\u0e41\u0e25\u0e49\u0e27'+(cnt<total?' (\u0e04\u0e23\u0e1a\u0e1a\u0e31\u0e19\u0e44\u0e14\u0e49 100 \u0e23\u0e32\u0e22\u0e01\u0e32\u0e23 \u0e17\u0e35\u0e48\u0e40\u0e2b\u0e25\u0e37\u0e2d\u0e16\u0e39\u0e01\u0e02\u0e49\u0e32\u0e21)':''),4500);
+};
 let delIdx=-1,delT2=0;
+
+
 
 function delW(i,x){
   if(spinning||S.wheels.length<2)return;
@@ -1142,8 +1257,13 @@ function renderList(){
     [['▲',-1,'เลื่อนขึ้น'],['▼',1,'เลื่อนลง']].forEach(([t,dir,lb])=>{const b=document.createElement('button');b.textContent=t;b.title=lb;b.setAttribute('aria-label',lb+' '+it.text);b.disabled=(i+dir<0||i+dir>=items.length);b.onclick=()=>moveItem(i,i+dir);mv.appendChild(b)});
     li.append(sw,th,inp,pc,mv);
     if(it.img){const rm=document.createElement('button');rm.textContent='ลบรูป';rm.onclick=()=>{it.img='';save();renderList();build()};li.appendChild(rm)}
+    const cb=document.createElement('button');cb.className='clipbtn'+(it.vid?' has':'');
+    cb.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 15h18M8 4v16M16 4v16"/></svg>'+(it.vid?('<span>'+(it.vdur?it.vdur+' วิ':'คลิป')+'</span>'):'<span>คลิป</span>');
+    cb.title=it.vid?'เปลี่ยนคลิป (ไม่เกิน 1 นาที 30 วินาที)':'เพิ่มคลิป (ไม่เกิน 1 นาที 30 วินาที)';cb.setAttribute('aria-label',cb.title+' ของ '+it.text);
+    cb.onclick=()=>{if(spinning)return;clipTarget=i;$('clipFile').click()};li.appendChild(cb);
+    if(it.vid){const cx=document.createElement('button');cx.textContent='ลบคลิป';cx.onclick=()=>{if(spinning)return;clipDel(it.vid);delete it.vid;delete it.vdur;save();renderList()};li.appendChild(cx)}
     const del=document.createElement('button');del.textContent='ลบ';del.setAttribute('aria-label','ลบหัวข้อ '+it.text);
-    del.onclick=()=>{if(spinning)return;items.splice(i,1);save();renderList();build()};
+    del.onclick=()=>{if(spinning)return;if(it.vid)clipDel(it.vid);items.splice(i,1);save();renderList();build()};
     li.appendChild(del);ul.appendChild(li);
   });
 }
@@ -1156,14 +1276,16 @@ function add(){
 }
 $('addBtn').onclick=add;
 $('newText').addEventListener('keydown',e=>{if(e.key==='Enter')add()});
-$('newImg').onchange=e=>readImg(e.target.files[0],d=>{
+$('newImg').onchange=e=>{
+  if(e.target.files.length>1){openBulk(Array.from(e.target.files));e.target.value='';return}
+  readImg(e.target.files[0],d=>{
   pending=d;const old=document.querySelector('.pick img');if(old)old.remove();
   const im=document.createElement('img');im.src=d;im.alt='';document.querySelector('.pick').prepend(im);$('pickTxt').textContent='เปลี่ยนรูป';
-});
+})};
 $('rowFile').onchange=e=>{const i=rowTarget;readImg(e.target.files[0],d=>{if(items[i]){items[i].img=d;save();renderList();build()}});e.target.value=''};
 $('reset').onclick=()=>{if(spinning)return;items=DEFAULTS.map(t=>({text:t,img:''}));save();renderList();build()};
 $('clear').onclick=()=>{if(spinning)return;items=[];save();renderList();build()};
-applyBg();placeTabs();renderTabs();applySet();renderList();build();renderHist();
+clipGC();applyBg();placeTabs();renderTabs();applySet();renderList();build();renderHist();
 </script>
 <script>
 if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
