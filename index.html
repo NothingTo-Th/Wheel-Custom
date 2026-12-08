@@ -111,6 +111,10 @@ input[type=text].title:hover,input[type=text].title:focus{border-color:var(--lin
 .bthumbs{display:flex;gap:6px;flex-wrap:wrap}
 .bthumbs:empty{display:none}
 .bthumbs img{width:44px;height:44px;object-fit:cover;border-radius:8px}
+.bvid{width:44px;height:44px;border-radius:8px;background:#000;color:#fff;display:grid;place-items:center}
+.thw{position:relative;display:inline-flex;flex:none}
+.vbadge{position:absolute;right:-3px;bottom:-3px;width:18px;height:18px;border-radius:50%;background:var(--accent);color:#fff;font-size:.55rem;display:grid;place-items:center;pointer-events:none;border:2px solid var(--panel)}
+.tile.hasvid::after,.pcd .bk.hasvid::after{content:'▶';position:absolute;top:4px;right:4px;width:20px;height:20px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:.6rem;display:grid;place-items:center}
 .multibox{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:0 0 10px;padding:8px 10px;border:1px dashed var(--line);border-radius:10px}
 .isdice .multibox .chk{display:none}
 #mVid{width:min(86vw,480px);max-height:55vh;border-radius:12px;background:#000}
@@ -297,7 +301,7 @@ button,.pick,.tab{touch-action:manipulation;-webkit-tap-highlight-color:transpar
 
 <div class="add">
 <input type="text" id="newText" placeholder="พิมพ์หัวข้อ แล้วกด Enter" maxlength="60">
-<label class="pick" title="เลือกรูป"><span id="pickTxt">เพิ่มรูป</span><input type="file" accept="image/*" id="newImg" multiple></label>
+<label class="pick" title="เลือกรูป"><span id="pickTxt">เพิ่มรูป/คลิป</span><input type="file" accept="image/*,video/*" id="newImg" multiple></label>
 
 
 <button class="primary" id="addBtn">เพิ่มหัวข้อ</button>
@@ -329,7 +333,7 @@ button,.pick,.tab{touch-action:manipulation;-webkit-tap-highlight-color:transpar
 <h2 id="bTitle" style="margin:0">เพิ่มหลายหัวข้อพร้อมกัน</h2>
 <label for="bText" style="font-weight:700">พิมพ์ชื่อหัวข้อ บรรทัดละ 1 อัน</label>
 <textarea id="bText" rows="6" placeholder="ข้าวมันไก่&#10;ผัดกะเพรา&#10;ส้มตำ"></textarea>
-<label class="pick"><span id="bPickTxt">เลือกรูป/GIF หลายรูปพร้อมกัน</span><input type="file" accept="image/*" id="bImgs" multiple></label>
+<label class="pick"><span id="bPickTxt">เลือกรูป/GIF/คลิป หลายไฟล์พร้อมกัน</span><input type="file" accept="image/*,video/*" id="bImgs" multiple></label>
 <div id="bThumbs" class="bthumbs"></div>
 <div id="bInfo" class="hint"></div>
 <p class="hint" style="margin:0">รูปจะเรียงตามชื่อไฟล์ (1, 2, 10...) แล้วจับคู่กับชื่อหัวข้อตามลำดับบรรทัด ถ้ามีแต่รูปจะใช้ชื่อไฟล์เป็นชื่อหัวข้อ</p>
@@ -397,8 +401,7 @@ button,.pick,.tab{touch-action:manipulation;-webkit-tap-highlight-color:transpar
 <div class="card"><span class="hint">ผลการสุ่มคือ</span><img id="mImg" alt="" hidden><video id="mVid" playsinline controls hidden></video><b id="mTxt"></b><button id="mClose" class="primary">ตกลง</button></div>
 </div>
 <canvas id="fx" aria-hidden="true"></canvas>
-<input type="file" accept="image/*" id="rowFile" hidden>
-<input type="file" accept="video/*" id="clipFile" hidden>
+<input type="file" accept="image/*,video/*" id="rowFile" hidden>
 </main>
 <script>
 const KEY='rectwheel-v1';
@@ -768,7 +771,7 @@ addEventListener('load',refit);
 document.addEventListener('fullscreenchange',()=>setTimeout(refit,200));
 mq.addEventListener('change',refit);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(refit);
-const APP_V=32;$('verTxt').textContent='v'+APP_V;$('verCorner').textContent='v'+APP_V;
+const APP_V=33;$('verTxt').textContent='v'+APP_V;$('verCorner').textContent='v'+APP_V;
 $('updBtn').onclick=async()=>{
   $('updMsg').textContent='กำลังอัปเดต...';
   try{
@@ -915,7 +918,7 @@ function buildCards(){
     el.setAttribute('aria-label',cardOpen.has(k)?('\u0e1b\u0e49\u0e32\u0e22\u0e17\u0e35\u0e48 '+(k+1)+': '+it.text):('\u0e1b\u0e49\u0e32\u0e22\u0e17\u0e35\u0e48 '+(k+1)+' (\u0e1b\u0e34\u0e14\u0e2d\u0e22\u0e39\u0e48)'));
     const inn=document.createElement('span');inn.className='in';
     const fr=document.createElement('span');fr.className='fr';const cc=W().cardColor,tb=col(cardTint[k]!==undefined?cardTint[k]:idx);fr.style.background='linear-gradient(145deg,'+shadeHex(cc||tb,.15)+','+shadeHex(cc||tb,-.3)+')';fr.innerHTML='<b>?</b>';
-    const bk=document.createElement('span');bk.className='bk'+(it.img?' hasimg':'');bk.style.background=col(idx);
+    const bk=document.createElement('span');bk.className='bk'+(it.img?' hasimg':'')+(it.vid?' hasvid':'');bk.style.background=col(idx);
     if(it.img){const im=document.createElement('img');im.src=it.img;im.alt='';bk.appendChild(im)}
     const em=document.createElement('em');em.textContent=it.text;bk.appendChild(em);
     inn.append(fr,bk);el.appendChild(inn);el.onclick=()=>openCard(k,false);
@@ -1069,27 +1072,42 @@ async function clipGC(){
     S.wheels.forEach(w=>(w.items||[]).forEach(it=>{if(it.vid)used.add(it.vid)}));
     for(const k of keys)if(!used.has(k))await clipDel(k);}catch(e){}
 }
-function clipDuration(f){
+const isVideo=f=>!!f&&/^video\//.test(f.type||'');
+let pendingVid=null,pendingDur=0;
+function clipInspect(f){
   return new Promise(res=>{
-    const v=document.createElement('video'),u=URL.createObjectURL(f);v.preload='metadata';v.muted=true;
-    const done=d=>{v.onloadedmetadata=v.onerror=v.ontimeupdate=null;URL.revokeObjectURL(u);res(d)};
-    v.onerror=()=>done(-1);
-    v.onloadedmetadata=()=>{if(isFinite(v.duration))done(v.duration);else{v.ontimeupdate=()=>done(isFinite(v.duration)?v.duration:-1);v.currentTime=1e101}};
-    v.src=u;setTimeout(()=>done(-1),15000);
+    const v=document.createElement('video'),u=URL.createObjectURL(f);v.preload='auto';v.muted=true;v.playsInline=true;
+    let fin=false;
+    const done=r=>{if(fin)return;fin=true;v.onloadedmetadata=v.onerror=v.onseeked=v.ontimeupdate=null;URL.revokeObjectURL(u);res(r)};
+    const snap=()=>{try{const w=v.videoWidth,h=v.videoHeight;if(!w||!h)return done({err:'fmt'});const k=Math.min(1,240/Math.min(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(v,0,0,c.width,c.height);done({dur:v.duration,poster:c.toDataURL('image/jpeg',.8)})}catch(e){done({err:'fmt'})}};
+    v.onerror=()=>done({err:'fmt'});
+    v.onloadedmetadata=()=>{
+      const go=()=>{if(!isFinite(v.duration)||v.duration<=0)return done({err:'fmt'});if(v.duration>CLIP_MAX_S+.5)return done({err:'long',dur:v.duration});v.onseeked=snap;v.currentTime=Math.min(1,v.duration/10)};
+      if(isFinite(v.duration))go();else{v.ontimeupdate=()=>{v.ontimeupdate=null;v.currentTime=0;setTimeout(go,60)};v.currentTime=1e101}
+    };
+    v.src=u;setTimeout(()=>done({err:'fmt'}),20000);
   });
 }
-$('clipFile').onchange=async e=>{
-  const f=e.target.files[0];e.target.value='';const i=clipTarget;
-  if(!f||!items[i])return;
-  if(f.size>CLIP_MAX_B){toast('\u0e44\u0e1f\u0e25\u0e4c\u0e04\u0e25\u0e34\u0e1b\u0e43\u0e2b\u0e0d\u0e48\u0e40\u0e01\u0e34\u0e19 60MB \u0e25\u0e2d\u0e07\u0e22\u0e48\u0e2d\u0e44\u0e1f\u0e25\u0e4c\u0e43\u0e2b\u0e49\u0e40\u0e25\u0e47\u0e01\u0e25\u0e07',5000);return}
-  const dur=await clipDuration(f);
-  if(dur<0){toast('\u0e40\u0e1a\u0e23\u0e32\u0e27\u0e4c\u0e40\u0e0b\u0e2d\u0e23\u0e4c\u0e40\u0e25\u0e48\u0e19\u0e44\u0e1f\u0e25\u0e4c\u0e04\u0e25\u0e34\u0e1b\u0e19\u0e35\u0e49\u0e44\u0e21\u0e48\u0e44\u0e14\u0e49 \u0e25\u0e2d\u0e07\u0e44\u0e1f\u0e25\u0e4c MP4 (H.264) \u0e2b\u0e23\u0e37\u0e2d WebM',5000);return}
-  if(dur>CLIP_MAX_S+.5){toast('\u0e04\u0e25\u0e34\u0e1b\u0e22\u0e32\u0e27 '+Math.round(dur)+' \u0e27\u0e34\u0e19\u0e32\u0e17\u0e35 \u0e40\u0e01\u0e34\u0e19 1 \u0e19\u0e32\u0e17\u0e35 30 \u0e27\u0e34\u0e19\u0e32\u0e17\u0e35',5000);return}
-  const old=items[i].vid,id='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-  try{await clipPut(id,f)}catch(err){toast('\u0e1a\u0e31\u0e19\u0e17\u0e36\u0e01\u0e04\u0e25\u0e34\u0e1b\u0e44\u0e21\u0e48\u0e44\u0e14\u0e49 (\u0e1e\u0e37\u0e49\u0e19\u0e17\u0e35\u0e48\u0e40\u0e01\u0e47\u0e1a\u0e40\u0e15\u0e47\u0e21\u0e2b\u0e23\u0e37\u0e2d\u0e40\u0e1a\u0e23\u0e32\u0e27\u0e4c\u0e40\u0e0b\u0e2d\u0e23\u0e4c\u0e44\u0e21\u0e48\u0e23\u0e2d\u0e07\u0e23\u0e31\u0e1a)',5000);return}
-  items[i].vid=id;items[i].vdur=Math.round(dur);if(old)clipDel(old);
-  save();renderList();toast('\u0e40\u0e1e\u0e34\u0e48\u0e21\u0e04\u0e25\u0e34\u0e1b\u0e41\u0e25\u0e49\u0e27 ('+Math.round(dur)+' \u0e27\u0e34\u0e19\u0e32\u0e17\u0e35) \u0e08\u0e30\u0e40\u0e25\u0e48\u0e19\u0e43\u0e19\u0e1b\u0e4a\u0e2d\u0e1b\u0e2d\u0e31\u0e1e\u0e40\u0e21\u0e37\u0e48\u0e2d\u0e2a\u0e38\u0e48\u0e21\u0e44\u0e14\u0e49\u0e2b\u0e31\u0e27\u0e02\u0e49\u0e2d\u0e19\u0e35\u0e49');
-};
+async function storeClip(f){const id='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);await clipPut(id,f);return id}
+function clipErr(r){toast(r.err==='long'?('\u0e04\u0e25\u0e34\u0e1b\u0e22\u0e32\u0e27 '+Math.round(r.dur)+' \u0e27\u0e34\u0e19\u0e32\u0e17\u0e35 \u0e40\u0e01\u0e34\u0e19 1 \u0e19\u0e32\u0e17\u0e35 30 \u0e27\u0e34\u0e19\u0e32\u0e17\u0e35'):'\u0e40\u0e1a\u0e23\u0e32\u0e27\u0e4c\u0e40\u0e0b\u0e2d\u0e23\u0e4c\u0e40\u0e25\u0e48\u0e19\u0e44\u0e1f\u0e25\u0e4c\u0e04\u0e25\u0e34\u0e1b\u0e19\u0e35\u0e49\u0e44\u0e21\u0e48\u0e44\u0e14\u0e49 \u0e25\u0e2d\u0e07\u0e44\u0e1f\u0e25\u0e4c MP4 (H.264) \u0e2b\u0e23\u0e37\u0e2d WebM',5000)}
+async function mediaInfo(f){
+  if(f.size>CLIP_MAX_B){toast('\u0e44\u0e1f\u0e25\u0e4c\u0e04\u0e25\u0e34\u0e1b\u0e43\u0e2b\u0e0d\u0e48\u0e40\u0e01\u0e34\u0e19 60MB \u0e25\u0e2d\u0e07\u0e22\u0e48\u0e2d\u0e44\u0e1f\u0e25\u0e4c\u0e43\u0e2b\u0e49\u0e40\u0e25\u0e47\u0e01\u0e25\u0e07',5000);return null}
+  const r=await clipInspect(f);if(r.err){clipErr(r);return null}return r;
+}
+function mediaPick(f,cb){
+  if(!f)return;
+  if(isVideo(f))mediaInfo(f).then(r=>{if(r)cb(r.poster,f,Math.round(r.dur))});
+  else readImg(f,d=>cb(d,null,0));
+}
+async function setItemMedia(it,f){
+  const old=it.vid;
+  if(isVideo(f)){
+    const r=await mediaInfo(f);if(!r)return false;
+    let id;try{id=await storeClip(f)}catch(e){toast('\u0e1a\u0e31\u0e19\u0e17\u0e36\u0e01\u0e04\u0e25\u0e34\u0e1b\u0e44\u0e21\u0e48\u0e44\u0e14\u0e49 (\u0e1e\u0e37\u0e49\u0e19\u0e17\u0e35\u0e48\u0e40\u0e01\u0e47\u0e1a\u0e40\u0e15\u0e47\u0e21\u0e2b\u0e23\u0e37\u0e2d\u0e40\u0e1a\u0e23\u0e32\u0e27\u0e4c\u0e40\u0e0b\u0e2d\u0e23\u0e4c\u0e44\u0e21\u0e48\u0e23\u0e2d\u0e07\u0e23\u0e31\u0e1a)',5000);return false}
+    it.img=r.poster;it.vid=id;it.vdur=Math.round(r.dur);if(old)clipDel(old);return true;
+  }
+  const d=await readImgP(f);it.img=d;if(old){clipDel(old);delete it.vid;delete it.vdur}return true;
+}
 function stopClip(){
   const v=$('mVid');if(!v)return;
   v.pause();v.removeAttribute('src');v.load();v.hidden=true;
@@ -1116,12 +1134,12 @@ function bulkLines(){return $('bText').value.split(/\r?\n/).map(x=>x.trim().slic
 function bulkInfo(){
   const L=bulkLines(),n2=Math.max(L.length,bulkFiles.length);
   $('bThumbs').innerHTML='';bulkURLs.forEach(u=>URL.revokeObjectURL(u));bulkURLs=[];
-  bulkFiles.slice(0,12).forEach(f=>{const im=document.createElement('img');const u=URL.createObjectURL(f);bulkURLs.push(u);im.src=u;im.alt='';$('bThumbs').appendChild(im)});
-  $('bPickTxt').textContent=bulkFiles.length?('\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e41\u0e25\u0e49\u0e27 '+bulkFiles.length+' \u0e23\u0e39\u0e1b (\u0e01\u0e14\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e40\u0e1b\u0e25\u0e35\u0e48\u0e22\u0e19)'):'\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e23\u0e39\u0e1b/GIF \u0e2b\u0e25\u0e32\u0e22\u0e23\u0e39\u0e1b\u0e1e\u0e23\u0e49\u0e2d\u0e21\u0e01\u0e31\u0e19';
+  bulkFiles.slice(0,12).forEach(f=>{if(isVideo(f)){const sp=document.createElement('span');sp.className='bvid';sp.textContent='▶';$('bThumbs').appendChild(sp);return}const im=document.createElement('img');const u=URL.createObjectURL(f);bulkURLs.push(u);im.src=u;im.alt='';$('bThumbs').appendChild(im)});
+  $('bPickTxt').textContent=bulkFiles.length?('\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e41\u0e25\u0e49\u0e27 '+bulkFiles.length+' \u0e44\u0e1f\u0e25\u0e4c (\u0e01\u0e14\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e40\u0e1b\u0e25\u0e35\u0e48\u0e22\u0e19)'):'\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e23\u0e39\u0e1b/GIF/\u0e04\u0e25\u0e34\u0e1b \u0e2b\u0e25\u0e32\u0e22\u0e44\u0e1f\u0e25\u0e4c\u0e1e\u0e23\u0e49\u0e2d\u0e21\u0e01\u0e31\u0e19';
   $('bInfo').textContent=n2?('\u0e0a\u0e37\u0e48\u0e2d '+L.length+' \u0e23\u0e32\u0e22\u0e01\u0e32\u0e23 + \u0e23\u0e39\u0e1b '+bulkFiles.length+' \u0e23\u0e39\u0e1b \u2192 \u0e08\u0e30\u0e40\u0e1e\u0e34\u0e48\u0e21 '+n2+' \u0e2b\u0e31\u0e27\u0e02\u0e49\u0e2d'+(bulkFiles.length>L.length&&L.length?' (\u0e23\u0e39\u0e1b\u0e17\u0e35\u0e48\u0e40\u0e01\u0e34\u0e19\u0e43\u0e0a\u0e49\u0e0a\u0e37\u0e48\u0e2d\u0e44\u0e1f\u0e25\u0e4c\u0e40\u0e1b\u0e47\u0e19\u0e0a\u0e37\u0e48\u0e2d\u0e2b\u0e31\u0e27\u0e02\u0e49\u0e2d)':'')):'\u0e22\u0e31\u0e07\u0e44\u0e21\u0e48\u0e44\u0e14\u0e49\u0e43\u0e2a\u0e48\u0e0a\u0e37\u0e48\u0e2d\u0e2b\u0e23\u0e37\u0e2d\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e23\u0e39\u0e1b';
   $('bOk').disabled=!n2;
 }
-function setBulkFiles(list){bulkFiles=Array.from(list||[]).filter(f=>/^image\//.test(f.type)).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));bulkInfo()}
+function setBulkFiles(list){bulkFiles=Array.from(list||[]).filter(f=>/^(image|video)\//.test(f.type)).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));bulkInfo()}
 function openBulk(files){
   if(spinning)return;
   lastFocus=document.activeElement;$('bText').value='';setBulkFiles(files||[]);
@@ -1140,9 +1158,10 @@ $('bOk').onclick=async()=>{
   const cnt=Math.min(total,room);
   $('bOk').disabled=true;$('bOk').textContent='\u0e01\u0e33\u0e25\u0e31\u0e07\u0e40\u0e1e\u0e34\u0e48\u0e21...';
   for(let k=0;k<cnt;k++){
-    const img=F[k]?await readImgP(F[k]):'';
     const avg=items.length?items.reduce((x,y)=>x+wOf(y),0)/items.length:1;
-    items.push({text:L[k]||fileTitle(F[k]),img:img,color:hslHex(hue(items.length),62,42),w:avg});
+    const it2={text:L[k]||fileTitle(F[k]),img:'',color:hslHex(hue(items.length),62,42),w:avg};
+    if(F[k])await setItemMedia(it2,F[k]);
+    items.push(it2);
   }
   $('bOk').textContent='\u0e40\u0e1e\u0e34\u0e48\u0e21\u0e17\u0e31\u0e49\u0e07\u0e2b\u0e21\u0e14';
   save();renderList();build();closeBulk();
@@ -1203,7 +1222,7 @@ function build(){if(curShape()==='cards')return buildCards();if(curShape()==='di
   b.style.display='grid';b.style.gridTemplateColumns=`repeat(${c},minmax(0,1fr))`;b.style.gridTemplateRows=`repeat(${r},${FIT.on?'minmax(0,1fr)':'auto'})`;
   ring(c,r).forEach((pos,i)=>{
     const it=items[i%n],t=document.createElement('div');
-    t.className='tile'+(it.img?'':' noimg');
+    t.className='tile'+(it.img?'':' noimg')+(it.vid?' hasvid':'');
     t.style.gridRow=pos[0];t.style.gridColumn=pos[1];
     t.style.backgroundColor=col(i%n);
     if(it.img)t.style.backgroundImage=`url(${it.img})`;
@@ -1245,8 +1264,8 @@ function renderList(){
     const li=document.createElement('li');
     const sw=document.createElement('input');sw.type='color';sw.className='sw';sw.value=col(i);sw.title='เลือกสี';sw.setAttribute('aria-label','เลือกสีของ '+it.text);sw.oninput=()=>{if(spinning)return;it.color=sw.value;save();build()};
     let th;
-    if(it.img){th=document.createElement('img');th.src=it.img;th.alt=''}else{th=document.createElement('div');th.textContent='+รูป'}
-    th.className='th';th.title='เปลี่ยนรูป';th.onclick=()=>{rowTarget=i;$('rowFile').click()};
+    if(it.img){th=document.createElement('img');th.src=it.img;th.alt=''}else{th=document.createElement('div');th.innerHTML='+รูป<br>คลิป'}
+    th.className='th';th.title='เพิ่ม/เปลี่ยนรูปหรือคลิป (คลิปไม่เกิน 1 นาที 30 วินาที)';th.setAttribute('aria-label',th.title+' ของ '+it.text);th.onclick=()=>{rowTarget=i;$('rowFile').click()};
     const inp=document.createElement('input');inp.type='text';inp.value=it.text;inp.maxLength=60;inp.setAttribute('aria-label','ชื่อหัวข้อ');
     inp.onchange=()=>{it.text=inp.value.trim()||it.text;inp.value=it.text;save();build()};
     
@@ -1255,13 +1274,9 @@ function renderList(){
     const pc=document.createElement('span');pc.className='pc';pc.title='โอกาสออก (แก้เรทได้ในหน้าตั้งค่า)';pc.textContent=pct(i)+'%';
     const mv=document.createElement('span');mv.className='mv';
     [['▲',-1,'เลื่อนขึ้น'],['▼',1,'เลื่อนลง']].forEach(([t,dir,lb])=>{const b=document.createElement('button');b.textContent=t;b.title=lb;b.setAttribute('aria-label',lb+' '+it.text);b.disabled=(i+dir<0||i+dir>=items.length);b.onclick=()=>moveItem(i,i+dir);mv.appendChild(b)});
-    li.append(sw,th,inp,pc,mv);
-    if(it.img){const rm=document.createElement('button');rm.textContent='ลบรูป';rm.onclick=()=>{it.img='';save();renderList();build()};li.appendChild(rm)}
-    const cb=document.createElement('button');cb.className='clipbtn'+(it.vid?' has':'');
-    cb.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 15h18M8 4v16M16 4v16"/></svg>'+(it.vid?('<span>'+(it.vdur?it.vdur+' วิ':'คลิป')+'</span>'):'<span>คลิป</span>');
-    cb.title=it.vid?'เปลี่ยนคลิป (ไม่เกิน 1 นาที 30 วินาที)':'เพิ่มคลิป (ไม่เกิน 1 นาที 30 วินาที)';cb.setAttribute('aria-label',cb.title+' ของ '+it.text);
-    cb.onclick=()=>{if(spinning)return;clipTarget=i;$('clipFile').click()};li.appendChild(cb);
-    if(it.vid){const cx=document.createElement('button');cx.textContent='ลบคลิป';cx.onclick=()=>{if(spinning)return;clipDel(it.vid);delete it.vid;delete it.vdur;save();renderList()};li.appendChild(cx)}
+    const thw=document.createElement('span');thw.className='thw';thw.appendChild(th);if(it.vid){const bd=document.createElement('span');bd.className='vbadge';bd.textContent='▶';bd.title=(it.vdur?it.vdur+' วินาที':'คลิป');thw.appendChild(bd)}
+    li.append(sw,thw,inp,pc,mv);
+    if(it.img){const rm=document.createElement('button');rm.textContent=it.vid?'ลบรูป/คลิป':'ลบรูป';rm.onclick=()=>{it.img='';if(it.vid){clipDel(it.vid);delete it.vid;delete it.vdur}save();renderList();build()};li.appendChild(rm)}
     const del=document.createElement('button');del.textContent='ลบ';del.setAttribute('aria-label','ลบหัวข้อ '+it.text);
     del.onclick=()=>{if(spinning)return;if(it.vid)clipDel(it.vid);items.splice(i,1);save();renderList();build()};
     li.appendChild(del);ul.appendChild(li);
@@ -1269,8 +1284,9 @@ function renderList(){
 }
 function add(){
   const v=$('newText').value.trim();if(!v||spinning)return;
-  items.push({text:v,img:pending,color:hslHex(hue(items.length),62,42),w:(items.length?items.reduce((x,y)=>x+wOf(y),0)/items.length:1)});pending='';
-  $('newText').value='';$('newImg').value='';$('pickTxt').textContent='เพิ่มรูป';
+  const nit={text:v,img:pending,color:hslHex(hue(items.length),62,42),w:(items.length?items.reduce((x,y)=>x+wOf(y),0)/items.length:1)};items.push(nit);pending='';
+  if(pendingVid){const vf=pendingVid,vd=pendingDur;pendingVid=null;storeClip(vf).then(id=>{nit.vid=id;nit.vdur=vd;save();renderList();build()}).catch(()=>toast('บันทึกคลิปไม่ได้',4000))}
+  $('newText').value='';$('newImg').value='';$('pickTxt').textContent='เพิ่มรูป/คลิป';
   const old=document.querySelector('.pick img');if(old)old.remove();
   save();renderList();build();$('newText').focus();
 }
@@ -1278,11 +1294,11 @@ $('addBtn').onclick=add;
 $('newText').addEventListener('keydown',e=>{if(e.key==='Enter')add()});
 $('newImg').onchange=e=>{
   if(e.target.files.length>1){openBulk(Array.from(e.target.files));e.target.value='';return}
-  readImg(e.target.files[0],d=>{
-  pending=d;const old=document.querySelector('.pick img');if(old)old.remove();
-  const im=document.createElement('img');im.src=d;im.alt='';document.querySelector('.pick').prepend(im);$('pickTxt').textContent='เปลี่ยนรูป';
-})};
-$('rowFile').onchange=e=>{const i=rowTarget;readImg(e.target.files[0],d=>{if(items[i]){items[i].img=d;save();renderList();build()}});e.target.value=''};
+  mediaPick(e.target.files[0],(d,vf,dur)=>{
+  pending=d;pendingVid=vf;pendingDur=dur;const old=document.querySelector('.pick img');if(old)old.remove();
+  const im=document.createElement('img');im.src=d;im.alt='';document.querySelector('.pick').prepend(im);$('pickTxt').textContent=vf?'เปลี่ยนคลิป':'เปลี่ยนรูป';
+  })};
+$('rowFile').onchange=async e=>{const i=rowTarget,f=e.target.files[0];e.target.value='';if(!f||!items[i])return;const ok=await setItemMedia(items[i],f);if(ok){save();renderList();build();if(isVideo(f))toast('เพิ่มคลิปแล้ว จะเล่นในป๊อปอัพเมื่อสุ่มได้หัวข้อนี้',3500)}};
 $('reset').onclick=()=>{if(spinning)return;items=DEFAULTS.map(t=>({text:t,img:''}));save();renderList();build()};
 $('clear').onclick=()=>{if(spinning)return;items=[];save();renderList();build()};
 clipGC();applyBg();placeTabs();renderTabs();applySet();renderList();build();renderHist();
