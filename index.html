@@ -119,6 +119,8 @@ input.onoff{width:20px;height:20px;flex:none;accent-color:var(--accent)}
 .bthumbs img{width:44px;height:44px;object-fit:cover;border-radius:8px}
 .bvid{width:44px;height:44px;border-radius:8px;background:#000;color:#fff;display:grid;place-items:center}
 .thw{position:relative;display:inline-flex;flex:none}
+.vzoom{position:absolute;left:-4px;bottom:-4px;width:20px;height:20px;border-radius:50%;border:2px solid var(--panel);background:var(--ink);color:var(--bg);padding:0;min-height:0;display:grid;place-items:center;cursor:zoom-in}
+@media(pointer:coarse){.vzoom{width:24px;height:24px;left:-6px;bottom:-6px}}
 .vbadge{position:absolute;right:-3px;bottom:-3px;width:18px;height:18px;border-radius:50%;background:var(--accent);color:#fff;font-size:.55rem;display:grid;place-items:center;pointer-events:none;border:2px solid var(--panel)}
 .tile.hasvid::after,.pcd .bk.hasvid::after{content:'▶';position:absolute;top:4px;right:4px;width:20px;height:20px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:.6rem;display:grid;place-items:center}
 .multibox{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:0 0 10px;padding:8px 10px;border:1px dashed var(--line);border-radius:10px}
@@ -518,9 +520,9 @@ function renderHist(){
   });
 }
 let lastFocus=null;
-function openModal(it){
+function openModal(it,label){
   if(batch.on||(Date.now()-batchEndAt<1500&&!batchShow))return;
-  $('mTxt').classList.remove('multi');const _lb=$('modal').querySelector('.card>.hint');if(_lb)_lb.textContent='ผลการสุ่มคือ';
+  $('mTxt').classList.remove('multi');const _lb=$('modal').querySelector('.card>.hint');if(_lb)_lb.textContent=label||'ผลการสุ่มคือ';
   const im=$('mImg');if(it.img){im.src=it.img;im.hidden=false}else{im.hidden=true}
   $('mTxt').textContent=it.text;lastFocus=document.activeElement;$('modal').hidden=false;$('mClose').focus();
   showClip(it);
@@ -551,7 +553,7 @@ function buildC(){
   const w=document.createElement('div');w.className='cwrap';
   cv2=document.createElement('canvas');cv2.width=cv2.height=720;cv2.setAttribute('role','img');cv2.setAttribute('aria-label','วงล้อสุ่ม');
   const bt=document.createElement('button');bt.id='spin';bt.textContent='สุ่ม!';bt.onclick=spin;
-  const pt=document.createElement('div');pt.className='ptr';w.append(cv2,pt,bt);
+  const pt=document.createElement('div');pt.className='ptr';cv2.onclick=circleClick;w.append(cv2,pt,bt);
   const r=document.createElement('div');r.className='result';r.id='result';r.innerHTML='<span class="hint">กดปุ่มเพื่อสุ่ม</span>';
   b.append(w,r);drawC();
 }
@@ -758,6 +760,14 @@ function closeZoom(){$('zoom').hidden=true;if(zf&&zf.focus)zf.focus()}
 function openZoomSrc(src,text){if(!src)return;$('zImg').src=src;$('zTxt').textContent=text||'';zf=document.activeElement;$('zoom').hidden=false;$('zClose').focus()}
 $('mImg').onclick=()=>openZoomSrc($('mImg').src,$('mTxt').textContent);$('mImg').title='แตะเพื่อซูม';$('zImg').onclick=closeZoom;
 $('zClose').onclick=closeZoom;
+function viewItem(it){if(spinning||!it)return;if(it.vid)openModal(it,'ดูคลิป');else if(it.img)openZoomSrc(it.img,it.text||'')}
+function circleClick(e){
+  if(spinning||!cv2||!cv2.isConnected)return;
+  const r=cv2.getBoundingClientRect(),k=cv2.width/r.width,x=(e.clientX-r.left)*k-cv2.width/2,y=(e.clientY-r.top)*k-cv2.height/2,R=cv2.width/2-8,d=Math.hypot(x,y);
+  if(d>R||d<R*.2)return;
+  const a=Math.PI*2/n;let ang=Math.atan2(y,x)-rot;ang=((ang%(2*Math.PI))+2*Math.PI)%(2*Math.PI);
+  const it=items[Math.floor(ang/a)%n];if(it&&(it.img||it.vid))viewItem(it);
+}
 $('zoom').addEventListener('click',e=>{if(e.target===$('zoom'))closeZoom()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('zoom').hidden){e.stopImmediatePropagation();closeZoom()}});
 function openHist(){renderHist();lastFocus=document.activeElement;$('histm').hidden=false;$('hClose').focus()}
@@ -816,7 +826,7 @@ addEventListener('load',refit);
 document.addEventListener('fullscreenchange',()=>setTimeout(refit,200));
 mq.addEventListener('change',refit);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(refit);
-const APP_V=37;$('verTxt').textContent='v'+APP_V;$('verCorner').textContent='v'+APP_V;
+const APP_V=38;$('verTxt').textContent='v'+APP_V;$('verCorner').textContent='v'+APP_V;
 $('updBtn').onclick=async()=>{
   $('updMsg').textContent='กำลังอัปเดต...';
   try{
@@ -966,7 +976,7 @@ function buildCards(){
     const bk=document.createElement('span');bk.className='bk'+(it.img?' hasimg':'')+(it.vid?' hasvid':'');bk.style.background=col(idx);
     if(it.img){const im=document.createElement('img');im.src=it.img;im.alt='';bk.appendChild(im)}
     if(it.text){const em=document.createElement('em');em.textContent=it.text;bk.appendChild(em)}
-    inn.append(fr,bk);el.appendChild(inn);el.onclick=()=>openCard(k,false);
+    inn.append(fr,bk);el.appendChild(inn);el.onclick=()=>{if(cardOpen.has(k)){viewItem(items[cardMap[k]]);return}openCard(k,false)};
     grid.appendChild(el);cardEls.push(el);
   }
   const row=document.createElement('div');row.className='crow';
@@ -1312,6 +1322,7 @@ function build(){if(curShape()==='cards')return buildCards();if(curShape()==='di
     if(it.img)t.style.backgroundImage=`url(${it.img})`;
     if(it.text){const sp=document.createElement('span');sp.textContent=it.text;t.appendChild(sp)}
     b.appendChild(t);tiles.push(t);
+    if(it.img||it.vid){t.style.cursor='zoom-in';t.tabIndex=0;t.setAttribute('role','button');t.setAttribute('aria-label','ดูรูป '+(it.text||''));t.onclick=()=>viewItem(it);t.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();viewItem(it)}}}
   });
   const ce=document.createElement('div');ce.className='center';
   ce.innerHTML='<div class="result" id="result"><span class="hint">กดปุ่มเพื่อสุ่ม</span></div><button id="spin">สุ่มเลย!</button>';
@@ -1359,6 +1370,7 @@ function renderListMain(){
     const mv=document.createElement('span');mv.className='mv';
     [['▲',-1,'เลื่อนขึ้น'],['▼',1,'เลื่อนลง']].forEach(([t,dir,lb])=>{const b=document.createElement('button');b.textContent=t;b.title=lb;b.setAttribute('aria-label',lb+' '+it.text);b.disabled=(i+dir<0||i+dir>=items.length);b.onclick=()=>moveItem(i,i+dir);mv.appendChild(b)});
     const thw=document.createElement('span');thw.className='thw';thw.appendChild(th);if(it.vid){const bd=document.createElement('span');bd.className='vbadge';bd.textContent='▶';bd.title=(it.vdur?it.vdur+' วินาที':'คลิป');thw.appendChild(bd)}
+    if(it.img){const zb=document.createElement('button');zb.type='button';zb.className='vzoom';zb.title='ดูรูป';zb.setAttribute('aria-label','ดูรูปของ '+(it.text||''));zb.innerHTML='<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" style="display:block"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>';zb.onclick=ev=>{ev.stopPropagation();viewItem(it)};thw.appendChild(zb)}
     const ck=document.createElement('input');ck.type='checkbox';ck.className='onoff';ck.checked=true;ck.title='เปิด/ปิดหัวข้อนี้ในการสุ่ม (ติ๊กออกเพื่อปิด)';ck.setAttribute('aria-label','เปิดใช้หัวข้อ '+(it.text||'(ไม่มีชื่อ)'));ck.onchange=()=>offItem(i);
     li.append(ck,sw,thw,inp,pc,mv);
     if(it.img){const rm=document.createElement('button');rm.textContent=it.vid?'ลบรูป/คลิป':'ลบรูป';rm.onclick=()=>{it.img='';if(it.vid){clipDel(it.vid);delete it.vid;delete it.vdur}save();renderList();build()};li.appendChild(rm)}
