@@ -74,7 +74,7 @@ li b{flex:1;min-width:0;word-break:break-word}
 .tab.act{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
 .tab.add,.tab.gear{border-style:dashed}.tab.gear{margin-left:auto}
 .board.circ{display:flex!important;flex-direction:column;align-items:center;gap:8px}
-.cwrap{position:relative;width:min(100%,460px);padding-top:16px}
+.cwrap{position:relative;width:min(100%,920px,max(420px,calc(100vh - 300px)));padding-top:16px}
 .cwrap canvas{width:100%;height:auto;display:block}
 .cwrap #spin{position:absolute;left:50%;top:calc(50% + 8px);transform:translate(-50%,-50%);width:22%;aspect-ratio:1;border-radius:50%;padding:0;font-size:clamp(.8rem,3vw,1.2rem)}
 .ptr{position:absolute;left:50%;top:0;transform:translateX(-50%);border-left:14px solid transparent;border-right:14px solid transparent;border-top:30px solid var(--accent);filter:drop-shadow(0 2px 2px rgba(0,0,0,.4));z-index:2}
@@ -109,6 +109,7 @@ input[type=text].title:hover,input[type=text].title:focus{border-color:var(--lin
 .ratelist{width:100%;display:grid;gap:6px;max-height:220px;overflow:auto}
 .rrow{display:flex;align-items:center;gap:8px}
 .unit{color:var(--mute);width:18px;flex:none}
+.board.circ.dice .cwrap{padding-top:0;width:min(100%,400px,calc(var(--fit,9999px) - 150px))}
 #picFs{display:none}.iscircle #picFs{display:flex}
 .offbox{margin-top:14px}
 .offrow{opacity:.7}
@@ -231,7 +232,7 @@ body.bgimg input[type=text].title{background:color-mix(in srgb,var(--panel) 78%,
   .board.circ .cwrap{width:min(60%,460px,calc(var(--fit,9999px) - 36px))}
   .board.circ .result{flex:1;min-width:110px;max-width:240px;flex-direction:column;justify-content:center;text-align:center}
 }
-@media(max-width:860px),(orientation:landscape) and (max-height:600px){.board{margin-inline:auto}.board.circ .cwrap{width:min(100%,460px,calc(var(--fit,9999px) - 96px))}}
+@media(max-width:860px),(orientation:landscape) and (max-height:600px){.board{margin-inline:auto}.board.circ .cwrap{width:min(100%,920px,calc(var(--fit,9999px) - 96px))}}
 @media(orientation:landscape) and (max-height:600px){.board.circ .cwrap{width:min(60%,460px,calc(var(--fit,9999px) - 36px))}}
 #zoom .card{max-width:min(96vw,940px);padding:16px}
 #zoom .card img{width:min(94vw,900px);height:auto;max-height:80vh;aspect-ratio:auto;object-fit:contain;cursor:zoom-out}
@@ -512,7 +513,7 @@ function renderHist(){
   hist.slice().reverse().forEach((h,j)=>{
     const li=document.createElement('li'),d=document.createElement('span'),nm=document.createElement('b'),tm=document.createElement('span');
     d.className='dot';d.style.background=h.c;nm.textContent=h.text;tm.className='hint';
-    tm.textContent='ครั้งที่ '+(hist.length-j)+'  '+new Date(h.t).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    tm.textContent='ครั้งที่ '+(hist.length-j)+'  '+(d=>d.toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit'})+' '+d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit',second:'2-digit'}))(new Date(h.t));
     const src=h.th||((items.find(x=>x.text===h.text&&x.img)||{}).img);
     if(src){const im=document.createElement('img');im.src=src;im.alt='';im.className='hth';
       const bt=document.createElement('button');bt.className='hbtn';bt.title='กดเพื่อขยายรูป';bt.setAttribute('aria-label','ขยายรูป '+h.text);bt.appendChild(im);bt.onclick=()=>openZoom(h);li.append(d,bt,nm,tm)}else li.append(d,nm,tm);
@@ -551,7 +552,7 @@ function buildC(){
   const b=$('board');b.innerHTML='';b.className='board circ';tiles=[];hl=-1;win=-1;cwin=-1;n=items.length;flipBase=rot;stopBlink();
   if(n<2){const d=document.createElement('div');d.className='msg';d.textContent='เพิ่มหัวข้ออย่างน้อย 2 รายการเพื่อเริ่มสุ่ม';b.appendChild(d);return}
   const w=document.createElement('div');w.className='cwrap';
-  cv2=document.createElement('canvas');cv2.width=cv2.height=720;cv2.setAttribute('role','img');cv2.setAttribute('aria-label','วงล้อสุ่ม');
+  cv2=document.createElement('canvas');cv2.width=cv2.height=1080;cv2.setAttribute('role','img');cv2.setAttribute('aria-label','วงล้อสุ่ม');
   const bt=document.createElement('button');bt.id='spin';bt.textContent='สุ่ม!';bt.onclick=spin;
   const pt=document.createElement('div');pt.className='ptr';cv2.onclick=circleClick;w.append(cv2,pt,bt);
   const r=document.createElement('div');r.className='result';r.id='result';r.innerHTML='<span class="hint">กดปุ่มเพื่อสุ่ม</span>';
@@ -573,7 +574,7 @@ function drawC(){
       c.restore();
     }
     if(rimImg){
-      const ch=2*R*.8*Math.sin(Math.min(a/2,Math.PI/2))*.86,bw0=Math.min(ch,R*.52);bh0=Math.min(bw0*1.25,R*.36);
+      let bw0=R*.52;bh0=R*.36;const sn=Math.sin(Math.min(a/2,Math.PI/2));for(let q=0;q<4;q++){bw0=Math.min(R*.52,2*(R*.965-bh0)*sn*.92);bh0=Math.min(bw0*1.25,R*.36)}
       const iw=im.naturalWidth,ih=im.naturalHeight,k=Math.min(bw0/iw,bh0/ih),dw=iw*k,dh=ih*k,cy=-(R*.965-bh0/2);
       c.save();c.rotate(s+a/2+Math.PI/2);
       c.beginPath();if(c.roundRect)c.roundRect(-dw/2,cy-dh/2,dw,dh,Math.min(dw,dh)*.08);else c.rect(-dw/2,cy-dh/2,dw,dh);
@@ -826,7 +827,7 @@ addEventListener('load',refit);
 document.addEventListener('fullscreenchange',()=>setTimeout(refit,200));
 mq.addEventListener('change',refit);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(refit);
-const APP_V=38;$('verTxt').textContent='v'+APP_V;$('verCorner').textContent='v'+APP_V;
+const APP_V=39;$('verTxt').textContent='v'+APP_V;$('verCorner').textContent='v'+APP_V;
 $('updBtn').onclick=async()=>{
   $('updMsg').textContent='กำลังอัปเดต...';
   try{
